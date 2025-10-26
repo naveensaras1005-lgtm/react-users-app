@@ -4,7 +4,6 @@ import { useAppDispatch, useAppSelector } from '../app/hooks';
 import { getUsers, removeUser } from '../features/users/usersSlice';
 import UserModal from './UserModal';
 import UserCard from '../components/UserCard';
-import Loader from '../components/Loader';
 import { User } from '../api/api';
 
 const UsersListPage: React.FC = () => {
@@ -21,15 +20,15 @@ const UsersListPage: React.FC = () => {
   }, [dispatch, page]);
 
   const handleDelete = (id: number) => {
-    Modal.confirm({
-      title: 'Confirm Delete',
-      content: 'Are you sure you want to delete this user?',
-      onOk: async () => {
-        await dispatch(removeUser(id));
-        message.success('User deleted');
-      },
-    });
-  };
+  Modal.confirm({
+    title: 'Confirm Delete',
+    content: 'Are you sure you want to delete this user?',
+    onOk: async () => {
+      await dispatch(removeUser(id));
+      message.success('User deleted');
+    },
+  });
+};
 
   const filteredUsers = list.filter(
     u =>

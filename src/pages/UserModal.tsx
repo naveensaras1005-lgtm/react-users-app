@@ -1,59 +1,69 @@
 import React, { useEffect } from 'react';
-import { Modal, Form, Input, Button, message } from 'antd';
+import { Modal, Form, Input, Button } from 'antd';
 import { useAppDispatch } from '../app/hooks';
-import { addUser, editUser } from '../features/users/usersSlice';
 import { User } from '../api/api';
+import { addUser, editUser } from '../features/users/usersSlice';
 
 interface Props {
   visible: boolean;
   onClose: () => void;
-  editingUser: User | null;
+  editingUser?: User | null;
 }
 
 const UserModal: React.FC<Props> = ({ visible, onClose, editingUser }) => {
   const [form] = Form.useForm();
   const dispatch = useAppDispatch();
 
+  // Fill form when editing
   useEffect(() => {
     if (editingUser) {
-      form.setFieldsValue({
-        first_name: editingUser.first_name,
-        last_name: editingUser.last_name,
-        email: editingUser.email,
-        avatar: editingUser.avatar || '',
-      });
+      form.setFieldsValue(editingUser);
     } else {
       form.resetFields();
     }
   }, [editingUser, form]);
 
-  const handleFinish = async (values: any) => {
+  const handleSubmit = async () => {
     try {
-      if (editingUser) {
-        await dispatch(editUser({ id: editingUser.id!, ...values }));
-        message.success('User updated');
+      const values = await form.validateFields();
+
+      if (editingUser && editingUser.id) {
+        // Dispatch edit user
+        await dispatch(editUser({ id: editingUser.id, data: values }));
       } else {
+        // Dispatch add user
         await dispatch(addUser(values));
-        message.success('User created');
       }
+
       onClose();
+      form.resetFields();
     } catch (err) {
-      message.error('Operation failed');
+      console.log('Validation failed', err);
     }
   };
 
   return (
     <Modal
+      open={visible}
       title={editingUser ? 'Edit User' : 'Add User'}
-      visible={visible}
-      onCancel={onClose}
-      footer={null}
+      onCancel={() => {
+        onClose();
+        form.resetFields();
+      }}
+      footer={[
+        <Button key="cancel" onClick={() => { onClose(); form.resetFields(); }}>
+          Cancel
+        </Button>,
+        <Button key="submit" type="primary" onClick={handleSubmit}>
+          {editingUser ? 'Update' : 'Create'}
+        </Button>,
+      ]}
     >
-      <Form form={form} layout="vertical" onFinish={handleFinish}>
+      <Form form={form} layout="vertical">
         <Form.Item
           name="first_name"
           label="First Name"
-          rules={[{ required: true, message: 'First name is required' }]}
+          rules={[{ required: true, message: 'Please input first name' }]}
         >
           <Input />
         </Form.Item>
@@ -61,7 +71,7 @@ const UserModal: React.FC<Props> = ({ visible, onClose, editingUser }) => {
         <Form.Item
           name="last_name"
           label="Last Name"
-          rules={[{ required: true, message: 'Last name is required' }]}
+          rules={[{ required: true, message: 'Please input last name' }]}
         >
           <Input />
         </Form.Item>
@@ -69,24 +79,13 @@ const UserModal: React.FC<Props> = ({ visible, onClose, editingUser }) => {
         <Form.Item
           name="email"
           label="Email"
-          rules={[{ required: true, message: 'Email is required' }, { type: 'email', message: 'Invalid email' }]}
+          rules={[{ required: true, type: 'email', message: 'Please input a valid email' }]}
         >
           <Input />
         </Form.Item>
 
-        {/* New Profile Image URL field */}
-        <Form.Item
-          name="avatar"
-          label="Profile Image URL"
-          rules={[{ required: false }]}
-        >
+        <Form.Item name="avatar" label="Profile Image URL">
           <Input placeholder="https://example.com/avatar.jpg" />
-        </Form.Item>
-
-        <Form.Item>
-          <Button type="primary" htmlType="submit" block>
-            {editingUser ? 'Update User' : 'Create User'}
-          </Button>
         </Form.Item>
       </Form>
     </Modal>
