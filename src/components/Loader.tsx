@@ -1,0 +1,1 @@
+import React from 'react'; import { Spin } from 'antd'; const Loader: React.FC = () => (<div style={{ display: 'flex', justifyContent: 'center', marginTop: '2rem' }}><Spin size="large" /></div>); export default Loader;
